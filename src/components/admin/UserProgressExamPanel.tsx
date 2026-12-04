@@ -591,7 +591,7 @@ export const UserProgressExamPanel = memo(function UserProgressExamPanel() {
 
         const totalQuizAttempts = userQuizAttempts.length;
         
-        // Total app time from active session duration; training_time remains a fallback only.
+        // Study time comes from the training timer (active, visible time only); session length counts tabs left open, so it is only a fallback.
         const userTrainingTime = trainingTime.filter(tt => tt.user_id === profile.id);
         const totalActiveSessionSeconds = userActiveSessions.reduce((sum, session) => sum + (session.total_duration_seconds || 0), 0);
         const totalAppOpenSeconds = userActiveSessions.reduce((sum, session) => {
@@ -601,7 +601,7 @@ export const UserProgressExamPanel = memo(function UserProgressExamPanel() {
           return sum + Math.floor((lastActivityAt - startedAt) / 1000);
         }, 0);
         const fallbackTrainingTimeSeconds = userTrainingTime.reduce((sum, tt) => sum + (tt.total_seconds || 0), 0);
-        const totalAppTimeSeconds = totalActiveSessionSeconds || fallbackTrainingTimeSeconds;
+        const totalAppTimeSeconds = fallbackTrainingTimeSeconds || totalActiveSessionSeconds;
         const firstSessionAt = userActiveSessions.reduce<string | null>((earliest, session) => {
           if (!session.started_at) return earliest;
           return !earliest || new Date(session.started_at) < new Date(earliest) ? session.started_at : earliest;

@@ -22,6 +22,13 @@ const STORAGE_KEY = 'rossik-training-timer';
 const HEARTBEAT_MS = 60_000;
 const STALE_MS = 3 * 60_000;
 
+/** Seconds to add for a running stretch; a gap longer than STALE_MS means the device slept or the tab froze, so it counts nothing. */
+export function countedElapsedSeconds(lastStart: number, now: number): number {
+  const gap = now - lastStart;
+  if (gap <= 0 || gap > STALE_MS) return 0;
+  return Math.floor(gap / 1000);
+}
+
 interface TrainingTimeRow {
   day_number: number;
   total_seconds: number;
@@ -259,7 +266,7 @@ export function useTrainingTimer({ autoTrack = false }: UseTrainingTimerOptions 
       Object.keys(updatedDays).forEach(key => {
         const dayNum = parseInt(key);
         if (updatedDays[dayNum].isRunning && updatedDays[dayNum].lastStartTime) {
-          const elapsed = Math.floor((now - updatedDays[dayNum].lastStartTime!) / 1000);
+          const elapsed = countedElapsedSeconds(updatedDays[dayNum].lastStartTime!, now);
           updatedDays[dayNum] = {
             ...updatedDays[dayNum],
             totalSeconds: updatedDays[dayNum].totalSeconds + elapsed,
@@ -301,7 +308,7 @@ export function useTrainingTimer({ autoTrack = false }: UseTrainingTimerOptions 
       Object.keys(updatedDays).forEach(key => {
         const dayNum = parseInt(key);
         if (updatedDays[dayNum].isRunning && updatedDays[dayNum].lastStartTime) {
-          const elapsed = Math.floor((now - updatedDays[dayNum].lastStartTime!) / 1000);
+          const elapsed = countedElapsedSeconds(updatedDays[dayNum].lastStartTime!, now);
           updatedDays[dayNum] = {
             ...updatedDays[dayNum],
             totalSeconds: updatedDays[dayNum].totalSeconds + elapsed,
@@ -333,7 +340,7 @@ export function useTrainingTimer({ autoTrack = false }: UseTrainingTimerOptions 
     let total = dayData.totalSeconds;
     
     if (dayData.isRunning && dayData.lastStartTime) {
-      total += Math.floor((currentTime - dayData.lastStartTime) / 1000);
+      total += countedElapsedSeconds(dayData.lastStartTime, currentTime);
     }
     
     return total;
@@ -392,7 +399,7 @@ export function useTrainingTimer({ autoTrack = false }: UseTrainingTimerOptions 
         const dayNum = parseInt(key);
         const d = updatedDays[dayNum];
         if (d.isRunning && d.lastStartTime) {
-          const elapsed = Math.max(0, Math.floor((now - d.lastStartTime) / 1000));
+          const elapsed = countedElapsedSeconds(d.lastStartTime, now);
           updatedDays[dayNum] = {
             totalSeconds: d.totalSeconds + elapsed,
             lastStartTime: null,
@@ -451,7 +458,7 @@ export function useTrainingTimer({ autoTrack = false }: UseTrainingTimerOptions 
       const fresh = mapRowsToTimerData(data, now);
       for (const [key, d] of Object.entries(fresh.days)) {
         if (!d.isRunning || !d.lastStartTime) continue;
-        const elapsed = Math.max(0, Math.floor((now - d.lastStartTime) / 1000));
+        const elapsed = countedElapsedSeconds(d.lastStartTime, now);
         const updated = { totalSeconds: d.totalSeconds + elapsed, lastStartTime: now, isRunning: true };
         fresh.days[Number(key)] = updated;
         const { error: upsertError } = await supabase.from('training_time').upsert({

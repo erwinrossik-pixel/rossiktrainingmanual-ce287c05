@@ -42,3 +42,14 @@ describe("training time rows", () => {
     expect(d.currentActiveDay).toBe(1);
   });
 });
+
+describe("training time elapsed counting", () => {
+  it("counts a normal stretch between heartbeats", async () => {
+    const { countedElapsedSeconds } = await import("@/hooks/useTrainingTimer");
+    expect(countedElapsedSeconds(0, 60_000)).toBe(60);
+  });
+  it("counts nothing for a gap longer than the stale window (device asleep)", async () => {
+    const { countedElapsedSeconds } = await import("@/hooks/useTrainingTimer");
+    expect(countedElapsedSeconds(0, 8 * 3600_000)).toBe(0);
+  });
+});
